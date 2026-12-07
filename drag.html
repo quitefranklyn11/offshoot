@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Offshoot — Counsel for exceptional ventures</title>
+  <meta name="description" content="Offshoot — Counsel for exceptional ventures.">
+  <link rel="icon" type="image/png" sizes="100x100" href="Asset/favicon.png">
+  <link rel="apple-touch-icon" href="Asset/apple-touch-icon.png">
+  <!-- Link previews. The image needs a full URL: update it if the site moves to another domain. -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Offshoot">
+  <meta property="og:title" content="Offshoot — Counsel for exceptional ventures">
+  <meta property="og:description" content="Counsel for exceptional ventures.">
+  <meta property="og:image" content="https://quitefranklyn11.github.io/offshoot/Asset/og-image.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Offshoot logo beside a pine tree on a black background">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f2f4f2;               /* matches the video's background */
+      --ink: #131313;
+      /* Everything scales with viewport width, based on a 1440px-wide design. */
+      --u: calc(100vw / 1440);
+      --gutter: max(20px, calc(50 * var(--u)));
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body { height: 100%; }
+
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Archivo", system-ui, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      overflow: hidden;
+      touch-action: pinch-zoom;     /* the page doesn't scroll, so every one-finger swipe is a drag */
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .stage {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      cursor: grab;
+      touch-action: pinch-zoom;
+      -webkit-touch-callout: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .stage.is-dragging { cursor: grabbing; }
+
+    .stage video {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 1.4s ease-in-out;
+    }
+    .stage.is-loaded video { opacity: 1; }
+
+    /* Tiny blurred first frame, shown until the video is ready. */
+    .stage .placeholder {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      pointer-events: none;
+      filter: blur(2.5vmax);
+      transform: scale(1.06);         /* keeps the blur's soft edges off screen */
+      transition: visibility 0s 1.4s; /* dropped once the video has faded in */
+    }
+    .stage.is-loaded .placeholder { visibility: hidden; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .stage video { transition-duration: 0.3s; }
+    }
+
+    .logo {
+      position: fixed;
+      left: var(--gutter);
+      bottom: var(--gutter);
+      width: max(180px, calc(368 * var(--u)));
+      height: auto;
+      pointer-events: none;
+    }
+
+    .info {
+      position: fixed;
+      right: var(--gutter);
+      bottom: var(--gutter);
+      touch-action: pinch-zoom;     /* swipes that start on the text rotate the tree too */
+      text-align: right;
+      font-size: max(12px, calc(14 * var(--u)));
+      line-height: 1.35;
+    }
+
+    .info a {
+      color: inherit;
+      text-decoration: underline;
+      text-underline-offset: 0.15em;
+      text-decoration-thickness: max(1px, 0.07em);
+    }
+    .info a:hover { text-decoration: none; }
+
+    /* Mobile: logo top-left, info rotated to read bottom-to-top in the bottom-right.
+       Scales with viewport width, based on a 402px-wide design. */
+    @media (max-width: 767px) {
+      :root {
+        --u: calc(100vw / 402);
+        --gutter: calc(24 * var(--u));
+      }
+
+      .logo {
+        top: var(--gutter);
+        bottom: auto;
+        width: calc(190 * var(--u));
+      }
+
+      .info {
+        right: var(--gutter);
+        bottom: var(--gutter);
+        font-size: calc(14 * var(--u));
+        writing-mode: vertical-rl;
+        transform: rotate(180deg);
+        text-align: left;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="stage" id="stage" aria-label="Tree. Drag, or swipe in any direction, to rotate it">
+    <img class="placeholder" alt="" aria-hidden="true" draggable="false" src="data:image/webp;base64,UklGRmYCAABXRUJQVlA4WAoAAAAgAAAAFwAADwAASUNDUMgBAAAAAAHIAAAAAAQwAABtbnRyUkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAACRyWFlaAAABFAAAABRnWFlaAAABKAAAABRiWFlaAAABPAAAABR3dHB0AAABUAAAABRyVFJDAAABZAAAAChnVFJDAAABZAAAAChiVFJDAAABZAAAAChjcHJ0AAABjAAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAgAAAAcAHMAUgBHAEJYWVogAAAAAAAAb6IAADj1AAADkFhZWiAAAAAAAABimQAAt4UAABjaWFlaIAAAAAAAACSgAAAPhAAAts9YWVogAAAAAAAA9tYAAQAAAADTLXBhcmEAAAAAAAQAAAACZmYAAPKnAAANWQAAE9AAAApbAAAAAAAAAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAACAAAAAcAEcAbwBvAGcAbABlACAASQBuAGMALgAgADIAMAAxADZWUDggeAAAABAEAJ0BKhgAEAA+tUqeSackIqEwCADgFolpAAPh+g6lOx16AVtb9GbwAP73Br9nvYSIcGT0uk1CfCvTQAv3iginoQGHrZM8T3vHuKXZfi3MiYZ2hZQv4npSCj4x3A++vrViVBlkyeCQo5Bn3qTqN/BhKf5agAAAAA==">
+    <video id="tree" muted playsinline preload="auto" disablepictureinpicture></video>
+  </main>
+
+  <img class="logo" src="Logo.svg" alt="Offshoot" width="368" height="80">
+
+  <footer class="info">
+    <p>Counsel for<br>exceptional ventures</p>
+    <a href="mailto:inquiries@offshootlegal.com">inquiries@offshootlegal.com</a>
+  </footer>
+
+  <script>
+    (() => {
+      const stage = document.getElementById('stage');
+      const video = document.getElementById('tree');
+
+      const LOOPS_PER_WIDTH = 1;   // full rotations per viewport-width of cursor or finger travel
+      const AXIS_SLOP = 6;         // px a touch moves before it counts as horizontal or vertical
+      const FOLLOW = 10;           // follow easing: higher = tighter to the cursor or finger
+
+
+      // The video never plays by itself: its time eases after the cursor or finger.
+      let duration = 0;
+      let time = 0;        // unwrapped position in seconds
+      let velocity = 0;    // video seconds per second
+      let target = 0;
+      let startX = 0;
+      let startY = 0;
+      let axis = null;     // 'x', 'y', or null while a touch hasn't picked a direction
+      let startTime = 0;
+      let pointerId = null; // mouse or pen being dragged
+      let touchId = null;
+      let last = performance.now();
+      let primed = false;
+
+      const wrap = (t) => ((t % duration) + duration) % duration;
+
+      let fetching = false;
+      const loadIntoMemory = () => {
+        if (fetching) return;
+        fetching = true;
+        duration = 0;              // hold interaction until the copy is ready
+        fetch(video.src)
+          .then((r) => { if (!r.ok) throw new Error(r.status); return r.blob(); })
+          .then((b) => { video.src = URL.createObjectURL(b); })
+          .catch(() => { duration = video.duration || 0; reveal(); });
+      };
+
+      const init = () => {
+        duration = video.duration;
+        // Servers without HTTP range support (e.g. python -m http.server) make the
+        // video unseekable, so load it into memory instead.
+        const s = video.seekable;
+        const seekable = s.length && s.end(s.length - 1) > duration - 0.1;
+        if (!seekable && !video.src.startsWith('blob:')) {
+          loadIntoMemory();
+        } else if (video.currentTime === 0) {
+          video.currentTime = 0.001; // makes iOS decode a frame even before playback
+        }
+        prime();
+      };
+
+      // Fade from the blurred placeholder once a real frame is on screen.
+      const reveal = () => {
+        if (duration && video.readyState >= 2) stage.classList.add('is-loaded');
+      };
+      for (const type of ['loadeddata', 'seeked', 'playing']) video.addEventListener(type, reveal);
+
+      video.addEventListener('loadedmetadata', init);
+      // Safari refuses the file outright when the server lacks range support.
+      video.addEventListener('error', () => {
+        if (!video.src.startsWith('blob:')) loadIntoMemory();
+      });
+      // Phones get a light H.264 file: the full one is 3240px 10-bit HEVC.
+      video.src = matchMedia('(max-width: 767px), (pointer: coarse)').matches
+        ? 'tree-rotation-mobile.mp4'
+        : 'tree-rotation.mp4';
+      prime();
+
+      // iOS only loads and draws frames once playback has started, so start it and
+      // immediately stop. If that's blocked (Low Power Mode) the first touch retries.
+      function prime() {
+        if (primed) return;
+        video.play()
+          .then(() => { primed = true; })
+          .catch(() => {})
+          .finally(() => video.pause());
+      }
+
+      const distance = (px) => (px / window.innerWidth) * duration * LOOPS_PER_WIDTH;
+
+      function startFollow(x, y) {
+        startX = x;
+        startY = y;
+        axis = null;
+        startTime = target = time;
+      }
+
+      function moveFollow(x, y) {
+        const dx = x - startX;
+        const dy = y - startY;
+        if (!axis) {
+          if (Math.hypot(dx, dy) < AXIS_SLOP) return;
+          axis = Math.abs(dy) > Math.abs(dx) ? 'y' : 'x';
+        }
+        // Swiping up (scrolling down) turns the tree forward, like moving right.
+        target = startTime + distance(axis === 'y' ? -dy : dx);
+      }
+
+      // Mouse and pen: drag to turn the tree.
+      stage.addEventListener('pointerdown', (e) => {
+        if (!duration || e.pointerType === 'touch' || touchId !== null) return;
+        if (!e.isPrimary || e.button !== 0) return;
+        pointerId = e.pointerId;
+        startFollow(e.clientX, e.clientY);
+        axis = 'x';
+        stage.setPointerCapture(e.pointerId);
+        stage.classList.add('is-dragging');
+      });
+      stage.addEventListener('pointermove', (e) => {
+        if (e.pointerId === pointerId) moveFollow(e.clientX, e.clientY);
+      });
+      const release = (e) => {
+        if (e.pointerId !== pointerId) return;
+        pointerId = null;
+        stage.classList.remove('is-dragging');
+      };
+      stage.addEventListener('pointerup', release);
+      stage.addEventListener('pointercancel', release);
+      stage.addEventListener('lostpointercapture', release);
+
+      // Touch uses raw touch events: browsers cancel touch pointer events when they think
+      // a swipe is a scroll. On the window, so swipes starting on the contact text count.
+      const findTouch = (list) => [...list].find((t) => t.identifier === touchId);
+
+      window.addEventListener('touchstart', (e) => {
+        if (touchId !== null) {
+          if (findTouch(e.touches)) {
+            if (e.touches.length > 1) touchId = null; // pinch zoom
+            return;
+          }
+          touchId = null;          // its touchend never arrived
+        }
+        if (!duration || pointerId !== null || e.touches.length !== 1) return;
+        const t = e.touches[0];
+        touchId = t.identifier;
+        startFollow(t.clientX, t.clientY);
+      }, { passive: true });
+
+      window.addEventListener('touchmove', (e) => {
+        if (e.touches.length === 1 && e.cancelable) e.preventDefault(); // no scroll or bounce
+        const t = touchId !== null && findTouch(e.touches);
+        if (t) moveFollow(t.clientX, t.clientY);
+      }, { passive: false });
+
+      const touchDone = (e) => {
+        if (touchId === null || !findTouch(e.changedTouches)) return;
+        touchId = null;
+        if (e.type === 'touchend') prime();
+      };
+      window.addEventListener('touchend', touchDone);
+      window.addEventListener('touchcancel', touchDone);
+
+      function tick(now) {
+        const dt = Math.min((now - last) / 1000, 0.1);
+        last = now;
+        requestAnimationFrame(tick);
+        if (!duration) return;
+
+        // Critically damped spring: eases in and out, never overshoots.
+        const d = time - target;
+        const c = (velocity + FOLLOW * d) * dt;
+        const decay = Math.exp(-FOLLOW * dt);
+        time = target + (d + c) * decay;
+        velocity = (velocity - FOLLOW * c) * decay;
+
+        // Only seek once the previous seek has landed, so seeks never pile up.
+        const t = Math.min(wrap(time), duration - 0.001);
+        if (!video.seeking && Math.abs(video.currentTime - t) > 0.004) video.currentTime = t;
+      }
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>
