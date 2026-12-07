@@ -213,10 +213,12 @@
       video.addEventListener('error', () => {
         if (!video.src.startsWith('blob:')) loadIntoMemory();
       });
-      // Phones get a light H.264 file: the full one is 3240px 10-bit HEVC.
+      // Phones get a light 1080p file. Desktops get the full 3840px HEVC file, or a
+      // 2880px H.264 copy in browsers that can't play HEVC (e.g. Firefox).
+      const hevc = video.canPlayType('video/mp4; codecs="hvc1.2.4.L183.B0"') !== '';
       video.src = matchMedia('(max-width: 767px), (pointer: coarse)').matches
         ? 'tree-rotation-mobile.mp4'
-        : 'tree-rotation.mp4';
+        : hevc ? 'tree-rotation.mp4' : 'tree-rotation-h264.mp4';
       prime();
 
       // iOS only loads and draws frames once playback has started, so start it and
