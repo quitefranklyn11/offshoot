@@ -49,11 +49,13 @@
       position: fixed;
       inset: 0;
       overflow: hidden;
+      cursor: grab;
       touch-action: pinch-zoom;
       -webkit-touch-callout: none;
       user-select: none;
       -webkit-user-select: none;
     }
+    .stage.is-dragging { cursor: grabbing; }
 
     .stage video {
       position: absolute;
@@ -138,9 +140,9 @@
   </style>
 </head>
 <body>
-  <main class="stage" id="stage" aria-label="Tree. Move the cursor left or right, or swipe in any direction, to rotate it">
+  <main class="stage" id="stage" aria-label="Slowly rotating tree. Drag, or swipe in any direction, to rotate it">
     <img class="placeholder" alt="" aria-hidden="true" draggable="false" src="data:image/webp;base64,UklGRmYCAABXRUJQVlA4WAoAAAAgAAAAFwAADwAASUNDUMgBAAAAAAHIAAAAAAQwAABtbnRyUkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAACRyWFlaAAABFAAAABRnWFlaAAABKAAAABRiWFlaAAABPAAAABR3dHB0AAABUAAAABRyVFJDAAABZAAAAChnVFJDAAABZAAAAChiVFJDAAABZAAAAChjcHJ0AAABjAAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAgAAAAcAHMAUgBHAEJYWVogAAAAAAAAb6IAADj1AAADkFhZWiAAAAAAAABimQAAt4UAABjaWFlaIAAAAAAAACSgAAAPhAAAts9YWVogAAAAAAAA9tYAAQAAAADTLXBhcmEAAAAAAAQAAAACZmYAAPKnAAANWQAAE9AAAApbAAAAAAAAAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAACAAAAAcAEcAbwBvAGcAbABlACAASQBuAGMALgAgADIAMAAxADZWUDggeAAAABAEAJ0BKhgAEAA+tUqeSackIqEwCADgFolpAAPh+g6lOx16AVtb9GbwAP73Br9nvYSIcGT0uk1CfCvTQAv3iginoQGHrZM8T3vHuKXZfi3MiYZ2hZQv4npSCj4x3A++vrViVBlkyeCQo5Bn3qTqN/BhKf5agAAAAA==">
-    <video id="tree" muted playsinline preload="auto" disablepictureinpicture></video>
+    <video id="tree" muted loop playsinline preload="auto" disablepictureinpicture></video>
   </main>
 
   <img class="logo" src="Logo.svg" alt="Offshoot" width="368" height="80">
@@ -155,13 +157,19 @@
       const stage = document.getElementById('stage');
       const video = document.getElementById('tree');
 
-      const LOOPS_PER_WIDTH = 1;   // full rotations per viewport-width of cursor or finger travel
+      const SPIN = 0.4;            // idle speed, as a multiple of the video's normal speed
+      const LOOPS_PER_WIDTH = 1;   // full rotations per viewport-width drag or swipe
       const AXIS_SLOP = 6;         // px a touch moves before it counts as horizontal or vertical
-      const FOLLOW = 10;           // follow easing: higher = tighter to the cursor or finger
+      const FOLLOW = 10;           // drag easing: higher = tighter to the cursor or finger
+      const SETTLE = 2;            // release easing: higher = returns to the idle spin sooner
 
       const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+      const idleSpeed = () => (reduceMotion.matches ? 0 : SPIN);
 
-      // The video never plays by itself: its time eases after the cursor or finger.
+      // 'spin'   the browser plays the video (smoother than seeking every frame)
+      // 'follow' while pressed, time eases after the cursor or finger
+      // 'settle' after release, momentum eases back into the idle spin
+      let mode = 'settle';
       let duration = 0;
       let time = 0;        // unwrapped position in seconds
       let velocity = 0;    // video seconds per second
@@ -170,10 +178,11 @@
       let startY = 0;
       let axis = null;     // 'x', 'y', or null while a touch hasn't picked a direction
       let startTime = 0;
-      let hoverX = null;   // last cursor position
+      let pointerId = null; // mouse or pen being dragged
       let touchId = null;
       let last = performance.now();
-      let primed = false;
+      let playPending = false;
+      let canPlay = true;  // false if the browser blocks playback; we then spin by seeking
 
       const wrap = (t) => ((t % duration) + duration) % duration;
 
@@ -199,7 +208,6 @@
         } else if (video.currentTime === 0) {
           video.currentTime = 0.001; // makes iOS decode a frame even before playback
         }
-        prime();
       };
 
       // Fade from the blurred placeholder once a real frame is on screen.
@@ -219,21 +227,32 @@
       video.src = matchMedia('(max-width: 767px), (pointer: coarse)').matches
         ? 'tree-rotation-mobile.mp4'
         : hevc ? 'tree-rotation.mp4' : 'tree-rotation-h264.mp4';
-      prime();
 
-      // iOS only loads and draws frames once playback has started, so start it and
-      // immediately stop. If that's blocked (Low Power Mode) the first touch retries.
-      function prime() {
-        if (primed) return;
+      // Hands the idle spin to the browser. If autoplay is blocked (e.g. Low Power Mode),
+      // the tree keeps spinning by seeking and the next press or tap retries.
+      function play() {
+        if (playPending) return;
+        playPending = true;
+        video.playbackRate = SPIN;
         video.play()
-          .then(() => { primed = true; })
-          .catch(() => {})
-          .finally(() => video.pause());
+          .catch((err) => {
+            if (err.name !== 'AbortError') {
+              canPlay = false;
+              if (mode === 'spin') mode = 'settle';
+            }
+          })
+          .finally(() => {
+            playPending = false;
+            if (mode !== 'spin') video.pause();
+          });
       }
 
       const distance = (px) => (px / window.innerWidth) * duration * LOOPS_PER_WIDTH;
 
       function startFollow(x, y) {
+        if (mode === 'spin') time = video.currentTime;
+        video.pause();
+        mode = 'follow';
         startX = x;
         startY = y;
         axis = null;
@@ -251,16 +270,38 @@
         target = startTime + distance(axis === 'y' ? -dy : dx);
       }
 
-      // Mouse and pen: the tree follows the cursor, no button needed. On the window, so
-      // moving across the contact text counts.
-      window.addEventListener('pointermove', (e) => {
-        if (e.pointerType === 'touch' || touchId !== null) return;
-        if (duration && hoverX !== null && !reduceMotion.matches) target += distance(e.clientX - hoverX);
-        hoverX = e.clientX;
+      function endFollow(isGesture) {
+        mode = 'settle';
+        velocity = Math.max(-duration, Math.min(duration, velocity));
+        // Playing inside a gesture unlocks autoplay if it was blocked.
+        if (!canPlay && isGesture) {
+          canPlay = true;
+          play();
+        }
+      }
+
+      // Mouse and pen: drag to turn the tree.
+      stage.addEventListener('pointerdown', (e) => {
+        if (!duration || e.pointerType === 'touch' || touchId !== null) return;
+        if (!e.isPrimary || e.button !== 0) return;
+        pointerId = e.pointerId;
+        startFollow(e.clientX, e.clientY);
+        axis = 'x';
+        stage.setPointerCapture(e.pointerId);
+        stage.classList.add('is-dragging');
       });
-      const forgetCursor = () => { hoverX = null; };  // re-entering elsewhere must not jump
-      document.documentElement.addEventListener('pointerleave', forgetCursor);
-      window.addEventListener('blur', forgetCursor);
+      stage.addEventListener('pointermove', (e) => {
+        if (e.pointerId === pointerId) moveFollow(e.clientX, e.clientY);
+      });
+      const release = (e) => {
+        if (e.pointerId !== pointerId) return;
+        pointerId = null;
+        stage.classList.remove('is-dragging');
+        endFollow(e.type === 'pointerup');
+      };
+      stage.addEventListener('pointerup', release);
+      stage.addEventListener('pointercancel', release);
+      stage.addEventListener('lostpointercapture', release);
 
       // Touch uses raw touch events: browsers cancel touch pointer events when they think
       // a swipe is a scroll. On the window, so swipes starting on the contact text count.
@@ -269,13 +310,12 @@
       window.addEventListener('touchstart', (e) => {
         if (touchId !== null) {
           if (findTouch(e.touches)) {
-            if (e.touches.length > 1) touchId = null; // pinch zoom
+            if (e.touches.length > 1) { touchId = null; endFollow(false); } // pinch zoom
             return;
           }
           touchId = null;          // its touchend never arrived
         }
-        if (!duration || e.touches.length !== 1) return;
-        hoverX = null;
+        if (!duration || pointerId !== null || e.touches.length !== 1) return;
         const t = e.touches[0];
         touchId = t.identifier;
         startFollow(t.clientX, t.clientY);
@@ -290,7 +330,7 @@
       const touchDone = (e) => {
         if (touchId === null || !findTouch(e.changedTouches)) return;
         touchId = null;
-        if (e.type === 'touchend') prime();
+        endFollow(e.type === 'touchend');
       };
       window.addEventListener('touchend', touchDone);
       window.addEventListener('touchcancel', touchDone);
@@ -301,16 +341,39 @@
         requestAnimationFrame(tick);
         if (!duration) return;
 
-        // Critically damped spring: eases in and out, never overshoots.
-        const d = time - target;
-        const c = (velocity + FOLLOW * d) * dt;
-        const decay = Math.exp(-FOLLOW * dt);
-        time = target + (d + c) * decay;
-        velocity = (velocity - FOLLOW * c) * decay;
+        if (mode === 'spin') {
+          if (!idleSpeed()) {
+            time = video.currentTime;
+            video.pause();
+            mode = 'settle';
+          } else if (video.paused) {
+            play();                // e.g. the browser paused it in a background tab
+          }
+          return;
+        }
+
+        if (mode === 'follow') {
+          // Critically damped spring: eases in and out, never overshoots.
+          const d = time - target;
+          const c = (velocity + FOLLOW * d) * dt;
+          const decay = Math.exp(-FOLLOW * dt);
+          time = target + (d + c) * decay;
+          velocity = (velocity - FOLLOW * c) * decay;
+        } else {
+          velocity += (idleSpeed() - velocity) * (1 - Math.exp(-SETTLE * dt));
+          time += velocity * dt;
+        }
 
         // Only seek once the previous seek has landed, so seeks never pile up.
         const t = Math.min(wrap(time), duration - 0.001);
         if (!video.seeking && Math.abs(video.currentTime - t) > 0.004) video.currentTime = t;
+
+        // Back at idle speed: hand over to native playback.
+        if (mode === 'settle' && canPlay && idleSpeed() && Math.abs(velocity - SPIN) < 0.03) {
+          velocity = SPIN;
+          mode = 'spin';
+          play();
+        }
       }
       requestAnimationFrame(tick);
     })();
